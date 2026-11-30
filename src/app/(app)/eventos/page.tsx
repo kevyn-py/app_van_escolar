@@ -7,13 +7,13 @@ import { Search, UserPlus } from "lucide-react";
 import { useAppData, OfflineError } from "@/hooks/useAppData";
 import { useToast } from "@/hooks/useToast";
 import { countEvent } from "@/domain/day";
-import { formatDateLong } from "@/domain/dateKey";
-import { EVENT_LIST, EVENTS, ROUTE_LABELS, STATUS_LABELS, isEventKey, type Route } from "@/domain/events";
+import { formatDateShort, formatWeekday } from "@/domain/dateKey";
+import { EVENT_LIST, EVENTS, STATUS_LABELS, isEventKey } from "@/domain/events";
 import { filterAndSortEntries } from "@/domain/text";
 import type { DayStudentEntry, EventFilter, EventKey, EventStatus } from "@/domain/types";
-import { Chip, EmptyState, Spinner } from "@/components/ui";
-import { CountersRow, EVENT_STYLE } from "@/components/domainUi";
-import { StudentEventCard } from "@/components/StudentEventCard";
+import { Chip, EmptyState, Segmented, Spinner, primaryLinkClass } from "@/components/ui";
+import { CountersRow, Road } from "@/components/domainUi";
+import { NextStudentCard, StudentEventCard } from "@/components/StudentEventCard";
 import { StatusMenu } from "@/components/StatusMenu";
 
 export default function EventosPage() {
@@ -23,6 +23,13 @@ export default function EventosPage() {
     </Suspense>
   );
 }
+
+const SHORT: Record<EventKey, string> = {
+  embarque_escola: "Embarque",
+  desembarque_escola: "Desemb.",
+  embarque_casa: "Embarque",
+  desembarque_casa: "Desemb.",
+};
 
 function EventosContent() {
   const router = useRouter();
@@ -59,13 +66,16 @@ function EventosContent() {
       }),
     [todayEntries, eventKey, filter, query, profile?.preferences.defaultEventSort],
   );
+  // Próxima criança: a primeira pendente da lista, em destaque acima da estrada.
+  const next = filter !== "concluidos" ? list.find((e) => e.events[eventKey].status === "pendente") : undefined;
+  const rest = next ? list.filter((e) => e !== next) : list;
 
   const markBusy = (id: string, on: boolean) =>
     setBusyIds((cur) => {
-      const next = new Set(cur);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
+      const n = new Set(cur);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
     });
 
   const change = useCallback(
@@ -82,17 +92,17 @@ function EventosContent() {
           actionLabel: "Desfazer",
           onAction: () => {
             restoreEntry(id, key, previous).catch((err) =>
-              toast.show({ tone: "error", message: err instanceof OfflineError ? "Sem conexão. Não foi possível desfazer." : "Não foi possível desfazer. Tente novamente." }),
+              toast.show({
+                tone: "error",
+                message: err instanceof OfflineError ? "Sem conexão. Não foi possível desfazer." : "Não foi possível desfazer. Tente novamente.",
+              }),
             );
           },
         });
       } catch (err) {
         toast.show({
           tone: "error",
-          message:
-            err instanceof OfflineError
-              ? "Sem conexão com a internet. A alteração não foi salva."
-              : "Não foi possível salvar a alteração. Tente novamente.",
+          message: err instanceof OfflineError ? "Sem conexão com a internet. A alteração não foi salva." : "Não foi possível salvar a alteração. Tente novamente.",
         });
       } finally {
         markBusy(id, false);
@@ -105,53 +115,41 @@ function EventosContent() {
   const onOpenMenu = useCallback((entry: DayStudentEntry) => setMenuEntry(entry), []);
 
   const ev = EVENTS[eventKey];
-  const style = EVENT_STYLE[eventKey];
-  const EvIcon = style.icon;
   const loading = !todayLoaded || !studentsLoaded;
+  const verb = eventKey.startsWith("embarque") ? "Confirmar embarque" : "Confirmar desembarque";
 
   return (
     <>
-      {/* Seletor fixo dos 4 eventos (RN-13) */}
-      <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-slate-200 bg-slate-100/95 px-4 pb-3 pt-1 backdrop-blur md:-mx-8 md:px-8">
-        <div className="grid gap-2 md:grid-cols-2">
-          {(["ida", "volta"] as Route[]).map((route) => (
-            <div key={route} role="group" aria-label={ROUTE_LABELS[route]}>
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">{ROUTE_LABELS[route]}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {EVENT_LIST.filter((e) => e.route === route).map((e) => {
-                  const active = e.key === eventKey;
-                  const s = EVENT_STYLE[e.key];
-                  const Icon = s.icon;
-                  const pending = countEvent(todayEntries, e.key).pending;
-                  return (
-                    <button
-                      key={e.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => selectEvent(e.key)}
-                      className={`relative flex min-h-12 items-center gap-1.5 rounded-xl px-2 text-left text-[13px] font-bold leading-tight transition-colors sm:text-sm ${
-                        active ? `${s.solid} text-white shadow` : `bg-white ${s.text} ring-1 ring-inset ring-slate-300`
-                      }`}
-                    >
-                      <Icon className="size-5 shrink-0" aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        {e.order}. {e.shortLabel}
-                      </span>
-                      {pending > 0 && (
-                        <span
-                          aria-label={`${pending} pendentes`}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-amber-950 ring-2 ring-slate-100"
-                        >
-                          {pending}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+      <header className="mb-3">
+        <p className="label-up text-lane">
+          Parada {ev.order} · {ev.route === "ida" ? "Ida" : "Volta"} · {formatWeekday(todayKey)} {formatDateShort(todayKey)}
+        </p>
+        <h1 className="text-[28px] font-bold leading-tight">{ev.label}</h1>
+        {!loading && todayEntries.length > 0 && <CountersRow counts={counts} />}
+      </header>
+
+      {/* Seletor dos 4 eventos (RN-13), fixo no topo ao rolar */}
+      <div className="sticky top-0 z-20 -mx-4 mb-3 bg-asphalt/95 px-4 py-2 backdrop-blur md:-mx-8 md:px-8">
+        <Segmented
+          label="Eventos do dia"
+          value={eventKey}
+          onChange={selectEvent}
+          items={EVENT_LIST.map((e) => {
+            const pending = countEvent(todayEntries, e.key).pending;
+            return {
+              value: e.key,
+              ariaLabel: `${e.order}. ${e.label}${pending ? `, ${pending} pendentes` : ""}`,
+              label: (
+                <span className="flex flex-col items-center leading-tight">
+                  <span>
+                    {e.order} {SHORT[e.key]}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-80">{pending ? `${pending} pend.` : "ok"}</span>
+                </span>
+              ),
+            };
+          })}
+        />
       </div>
 
       {loading ? (
@@ -162,30 +160,13 @@ function EventosContent() {
           title="Nenhum aluno ativo hoje"
           description="Cadastre ou reative alunos para registrar os eventos do dia."
           action={
-            <Link href="/alunos" className="mt-1 inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800">
+            <Link href="/alunos" className={`mt-1 ${primaryLinkClass}`}>
               Ir para Alunos
             </Link>
           }
         />
       ) : (
         <>
-          {/* Resumo do evento ativo */}
-          <section className={`mb-3 rounded-2xl p-4 ring-2 ${style.soft} ${style.ring}`} aria-live="polite">
-            <div className="mb-3 flex items-center gap-3">
-              <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-white ${style.solid}`}>
-                <EvIcon className="size-6" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <h1 className={`text-xl font-bold leading-tight ${style.text}`}>{ev.label}</h1>
-                <p className="text-sm text-slate-700">
-                  {ROUTE_LABELS[ev.route]} · {formatDateLong(todayKey)}
-                </p>
-              </div>
-            </div>
-            <CountersRow counts={counts} />
-          </section>
-
-          {/* Filtros e busca */}
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="flex gap-2 overflow-x-auto pb-0.5">
               <Chip active={filter === "todos"} onClick={() => setFilter("todos")}>
@@ -200,40 +181,56 @@ function EventosContent() {
             </div>
             <label className="relative sm:ml-auto sm:w-64">
               <span className="sr-only">Buscar aluno</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-mute" aria-hidden />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar aluno"
-                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="min-h-11 w-full rounded-xl bg-road pl-10 pr-3 text-base text-ink outline-none ring-2 ring-inset ring-transparent focus:ring-lane"
               />
             </label>
           </div>
 
+          {next && (
+            <div className="mb-3">
+              <NextStudentCard
+                key={`${eventKey}:${next.studentId}`}
+                entry={next}
+                eventKey={eventKey}
+                verb={verb}
+                busy={busyIds.has(next.studentId)}
+                onConfirm={onConfirm}
+                onOpenMenu={onOpenMenu}
+              />
+            </div>
+          )}
+
           {list.length === 0 ? (
-            <p className="rounded-2xl bg-white p-6 text-center text-[15px] text-slate-600 ring-1 ring-slate-200">
-              {filter === "pendentes" && !query ? "Nenhum aluno pendente neste evento. 🎉" : "Nenhum aluno encontrado."}
+            <p className="rounded-xl bg-road p-6 text-center text-[15px] text-mute">
+              {filter === "pendentes" && !query ? "Nenhum aluno pendente neste evento." : "Nenhum aluno encontrado."}
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
-              {list.map((entry) => (
-                <StudentEventCard
-                  key={entry.studentId}
-                  entry={entry}
-                  eventKey={eventKey}
-                  busy={busyIds.has(entry.studentId)}
-                  onConfirm={onConfirm}
-                  onOpenMenu={onOpenMenu}
-                />
-              ))}
-            </ul>
+            rest.length > 0 && (
+              <Road as="ul" x={17}>
+                {rest.map((entry) => (
+                  <StudentEventCard
+                    key={entry.studentId}
+                    entry={entry}
+                    eventKey={eventKey}
+                    busy={busyIds.has(entry.studentId)}
+                    onConfirm={onConfirm}
+                    onOpenMenu={onOpenMenu}
+                  />
+                ))}
+              </Road>
+            )
           )}
         </>
       )}
 
       <StatusMenu
-        entry={menuEntry ? todayEntries.find((e) => e.studentId === menuEntry.studentId) ?? null : null}
+        entry={menuEntry ? (todayEntries.find((e) => e.studentId === menuEntry.studentId) ?? null) : null}
         eventKey={eventKey}
         onClose={() => setMenuEntry(null)}
         onSelect={(entry, status) => {

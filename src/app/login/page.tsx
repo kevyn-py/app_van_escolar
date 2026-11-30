@@ -2,10 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bus, Eye, EyeOff, Mail, TriangleAlert } from "lucide-react";
+import { ArrowLeft, BusFront, ChevronRight, Eye, EyeOff, Mail, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { authErrorMessage, resetPassword, signIn, signUp } from "@/services/authService";
-import { Button, Spinner, TextField } from "@/components/ui";
+import { Button, Segmented, Spinner, TextField } from "@/components/ui";
 import { NotConfigured } from "@/components/NotConfigured";
 
 type Mode = "entrar" | "criar" | "recuperar";
@@ -76,61 +76,50 @@ export default function LoginPage() {
   const title = mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : "Recuperar senha";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-blue-700 to-blue-900 px-4 py-8">
-      <div className="mb-6 flex flex-col items-center text-center text-white">
-        <span className="mb-3 flex size-16 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-lg">
-          <Bus className="size-9" aria-hidden />
-        </span>
-        <h1 className="text-2xl font-bold">Van Escolar</h1>
-        <p className="text-blue-100">Controle de embarque e desembarque</p>
+    <div className="flex min-h-dvh flex-col items-center">
+      {/* Estrada com a van */}
+      <div className="relative h-52 w-full max-w-md overflow-hidden" aria-hidden>
+        <div className="absolute inset-y-0 left-1/2 w-28 -translate-x-1/2 bg-road" />
+        <div className="absolute inset-y-0 left-1/2 border-l-4 border-dashed border-lane" />
+        <div className="absolute left-1/2 top-[60%] flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl bg-lane text-asphalt">
+          <BusFront className="size-11" strokeWidth={2} />
+        </div>
       </div>
 
-      <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl sm:p-6">
-        {mode !== "recuperar" ? (
-          <div role="tablist" aria-label="Acesso" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-            {(["entrar", "criar"] as const).map((m) => (
-              <button
-                key={m}
-                role="tab"
-                type="button"
-                aria-selected={mode === m}
-                onClick={() => switchMode(m)}
-                className={`min-h-11 rounded-lg text-[15px] font-semibold ${
-                  mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"
-                }`}
-              >
-                {m === "entrar" ? "Entrar" : "Criar conta"}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => switchMode("entrar")}
-            className="mb-3 -ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-blue-700 hover:bg-blue-50"
-          >
-            <ArrowLeft className="size-5" aria-hidden /> Voltar
-          </button>
-        )}
+      <div className="w-full max-w-md px-5 pb-10">
+        <h1 className="text-[40px] font-bold uppercase leading-none tracking-tight">Van Escolar</h1>
+        <p className="mt-1 text-[17px] text-mute">Siga a rota. Confirme cada parada.</p>
+
+        <div className="mt-6">
+          {mode !== "recuperar" ? (
+            <Segmented
+              label="Acesso"
+              value={mode}
+              onChange={(v) => switchMode(v)}
+              items={[
+                { value: "entrar", label: "Entrar" },
+                { value: "criar", label: "Criar conta" },
+              ]}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => switchMode("entrar")}
+              className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-bold text-lane hover:bg-road"
+            >
+              <ArrowLeft className="size-5" aria-hidden /> Voltar
+            </button>
+          )}
+        </div>
 
         <h2 className="sr-only">{title}</h2>
-        {mode === "recuperar" && (
-          <p className="mb-4 text-[15px] text-slate-700">Informe o e-mail da sua conta para receber o link de redefinição.</p>
-        )}
+        {mode === "recuperar" && <p className="mt-3 text-[15px] text-mute">Informe o e-mail da sua conta para receber o link de redefinição.</p>}
 
-        <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4" noValidate>
           {mode === "criar" && (
             <TextField label="Seu nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
           )}
-          <TextField
-            label="E-mail"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+          <TextField label="E-mail" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           {mode !== "recuperar" && (
             <TextField
               label="Senha"
@@ -145,7 +134,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  className="flex size-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+                  className="flex size-11 items-center justify-center rounded-lg text-mute hover:text-ink"
                 >
                   {showPassword ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
                 </button>
@@ -154,13 +143,13 @@ export default function LoginPage() {
           )}
 
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-falta/15 p-3 text-sm font-semibold text-falta">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               {error}
             </p>
           )}
           {info && (
-            <p role="status" className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900">
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-ok/15 p-3 text-sm font-semibold text-ok">
               <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
               {info}
             </p>
@@ -168,6 +157,7 @@ export default function LoginPage() {
 
           <Button type="submit" size="lg" loading={busy} className="w-full">
             {mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : "Enviar link"}
+            {!busy && <ChevronRight className="size-5" strokeWidth={2.6} aria-hidden />}
           </Button>
         </form>
 
@@ -175,7 +165,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => switchMode("recuperar")}
-            className="mt-3 min-h-11 w-full rounded-lg text-[15px] font-semibold text-blue-700 hover:bg-blue-50"
+            className="mt-3 min-h-11 w-full rounded-lg text-[15px] font-semibold text-mute hover:text-ink"
           >
             Esqueci minha senha
           </button>

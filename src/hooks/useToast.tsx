@@ -46,22 +46,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:left-64"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:left-60"
       >
         {toast && (
           <div
             key={toast.id}
             role={tone === "error" ? "alert" : "status"}
-            className={`toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-xl ${
-              tone === "error" ? "bg-red-700" : "bg-slate-900"
+            className={`toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl px-4 py-3 shadow-2xl ring-1 ring-road2 ${
+              tone === "error" ? "bg-falta text-asphalt" : "bg-sheet text-ink"
             }`}
           >
             {tone === "error" ? (
               <TriangleAlert className="size-5 shrink-0" aria-hidden />
             ) : (
-              <CircleCheck className="size-5 shrink-0 text-emerald-300" aria-hidden />
+              <CircleCheck className="size-5 shrink-0 text-ok" aria-hidden />
             )}
-            <p className="flex-1 text-[15px] leading-snug">{toast.message}</p>
+            <p className="flex-1 text-[15px] font-semibold leading-snug">{toast.message}</p>
             {toast.actionLabel && toast.onAction ? (
               <button
                 type="button"
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.onAction?.();
                   dismiss();
                 }}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-white/15 px-3 font-semibold text-white hover:bg-white/25"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-lane px-3 font-bold uppercase tracking-[0.06em] text-asphalt hover:brightness-95"
               >
                 <Undo2 className="size-4" aria-hidden />
                 {toast.actionLabel}
@@ -79,7 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={dismiss}
                 aria-label="Fechar aviso"
-                className="flex size-11 items-center justify-center rounded-xl hover:bg-white/15"
+                className="flex size-11 items-center justify-center rounded-xl hover:bg-black/10"
               >
                 <X className="size-5" aria-hidden />
               </button>

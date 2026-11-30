@@ -6,11 +6,11 @@ import { LoaderCircle, X } from "lucide-react";
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "success";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900 disabled:bg-slate-300 disabled:text-slate-600",
-  success: "bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-600",
-  secondary: "bg-white text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 active:bg-slate-100 disabled:text-slate-400",
-  danger: "bg-red-700 text-white hover:bg-red-800 active:bg-red-900 disabled:bg-slate-300",
-  ghost: "bg-transparent text-slate-800 hover:bg-slate-100 active:bg-slate-200",
+  primary: "bg-lane text-asphalt hover:brightness-95 active:brightness-90 disabled:bg-road2 disabled:text-mute",
+  success: "bg-lane text-asphalt hover:brightness-95 active:brightness-90 disabled:bg-road2 disabled:text-mute",
+  secondary: "bg-road2 text-ink hover:bg-[#3c3d42] active:bg-[#44464b] disabled:text-mute",
+  danger: "bg-transparent text-falta ring-2 ring-inset ring-falta hover:bg-falta/10 disabled:opacity-50",
+  ghost: "bg-transparent text-ink hover:bg-road",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -23,14 +23,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = "primary", loading, size = "md", className = "", children, disabled, type = "button", ...rest },
   ref,
 ) {
+  const strong = variant === "primary" || variant === "success" || variant === "danger";
   return (
     <button
       ref={ref}
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed ${
-        size === "lg" ? "min-h-13 px-5 text-base" : "min-h-11 px-4 text-[15px]"
-      } ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold transition disabled:cursor-not-allowed ${
+        strong ? "uppercase tracking-[0.06em]" : ""
+      } ${size === "lg" ? "min-h-13 px-5 text-base" : "min-h-11 px-4 text-[15px]"} ${variants[variant]} ${className}`}
       {...rest}
     >
       {loading && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
@@ -54,7 +55,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
   const inputId = id ?? autoId;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-semibold text-slate-800">
+      <label htmlFor={inputId} className="label-up mb-1.5 block text-mute">
         {label}
       </label>
       <div className="relative">
@@ -63,34 +64,45 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
           id={inputId}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-err` : undefined}
-          className={`min-h-12 w-full rounded-xl border bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 ${
-            error ? "border-red-600" : "border-slate-300"
+          className={`min-h-12 w-full rounded-xl bg-road px-3.5 text-base font-medium text-ink outline-none ring-2 ring-inset focus:ring-lane disabled:text-mute ${
+            error ? "ring-falta" : "ring-transparent"
           } ${trailing ? "pr-12" : ""}`}
           {...rest}
         />
         {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{trailing}</div>}
       </div>
       {error ? (
-        <p id={`${inputId}-err`} className="mt-1.5 text-sm font-medium text-red-700">
+        <p id={`${inputId}-err`} className="mt-1.5 text-sm font-semibold text-falta">
           {error}
         </p>
       ) : hint ? (
-        <div className="mt-1.5 text-sm text-slate-600">{hint}</div>
+        <div className="mt-1.5 text-sm text-mute">{hint}</div>
       ) : null}
     </div>
   );
 });
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl bg-road p-4 ${className}`}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+  eyebrow,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  eyebrow?: ReactNode;
+}) {
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <div className="mt-0.5 text-[15px] text-slate-600">{subtitle}</div>}
+        {eyebrow && <div className="label-up text-mute">{eyebrow}</div>}
+        <h1 className="text-[32px] font-bold leading-tight text-ink">{title}</h1>
+        {subtitle && <div className="mt-0.5 text-[15px] text-mute">{subtitle}</div>}
       </div>
       {action}
     </header>
@@ -103,19 +115,56 @@ export function Chip({ active, children, onClick, count }: { active: boolean; ch
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition-colors ${
-        active ? "bg-slate-900 text-white" : "bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold transition ${
+        active ? "bg-lane text-asphalt" : "bg-road text-mute hover:text-ink"
       }`}
     >
       {children}
       {count !== undefined && (
-        <span className={`rounded-full px-1.5 text-xs ${active ? "bg-white/20" : "bg-slate-100 text-slate-700"}`}>{count}</span>
+        <span className={`rounded-full px-1.5 font-mono text-xs ${active ? "bg-asphalt/15" : "bg-road2 text-ink"}`}>{count}</span>
       )}
     </button>
   );
 }
 
-/** Modal acessível: bottom sheet no celular, diálogo central no desktop. */
+/** Seletor segmentado (abas compactas). */
+export function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  className = "",
+}: {
+  items: { value: T; label: ReactNode; ariaLabel?: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={`grid gap-1 rounded-xl bg-road p-1 ${className}`} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((it) => {
+        const on = it.value === value;
+        return (
+          <button
+            key={it.value}
+            type="button"
+            aria-pressed={on}
+            aria-label={it.ariaLabel}
+            onClick={() => onChange(it.value)}
+            className={`min-h-11 rounded-[9px] px-1 text-[13px] leading-tight transition ${
+              on ? "bg-lane font-bold text-asphalt" : "font-semibold text-mute hover:text-ink"
+            }`}
+          >
+            {it.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Folha que sobe de baixo no celular; diálogo central no desktop. */
 export function Modal({
   open,
   onClose,
@@ -149,29 +198,26 @@ export function Modal({
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby="modal-title"
-      className="modal m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 md:m-auto md:max-w-lg md:rounded-3xl"
+      className="modal m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-[22px] bg-sheet p-0 text-ink backdrop:bg-black/60 md:m-auto md:max-w-lg md:rounded-[22px]"
     >
       {open && (
         <div className="flex max-h-[92dvh] flex-col">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
-            <h2 id="modal-title" className="text-lg font-bold">
+          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-mute md:hidden" aria-hidden />
+          <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3">
+            <h2 id="modal-title" className="text-[22px] font-bold">
               {title}
             </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar"
-              className="flex size-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100"
+              className="flex size-11 items-center justify-center rounded-full bg-road text-ink hover:bg-road2"
             >
-              <X className="size-6" aria-hidden />
+              <X className="size-5" aria-hidden />
             </button>
           </div>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && (
-            <div className="flex gap-3 border-t border-slate-200 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              {footer}
-            </div>
-          )}
+          <div className="overflow-y-auto px-5 pb-4 pt-1">{children}</div>
+          {footer && <div className="grid grid-cols-2 gap-2 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>}
         </div>
       )}
     </dialog>
@@ -204,24 +250,24 @@ export function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button variant="secondary" className="flex-1" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel}>
             Cancelar
           </Button>
-          <Button variant={tone} className="flex-1" loading={loading} onClick={onConfirm}>
+          <Button variant={tone} loading={loading} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <div className="text-[15px] leading-relaxed text-slate-700">{description}</div>
+      <div className="text-[15px] leading-relaxed text-mute">{description}</div>
     </Modal>
   );
 }
 
 export function Spinner({ label = "Carregando…" }: { label?: string }) {
   return (
-    <div role="status" className="flex flex-col items-center justify-center gap-3 py-16 text-slate-600">
-      <LoaderCircle className="size-8 animate-spin text-blue-700" aria-hidden />
+    <div role="status" className="flex flex-col items-center justify-center gap-3 py-16 text-mute">
+      <LoaderCircle className="size-8 animate-spin text-lane" aria-hidden />
       <span className="text-[15px]">{label}</span>
     </div>
   );
@@ -229,11 +275,15 @@ export function Spinner({ label = "Carregando…" }: { label?: string }) {
 
 export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-blue-50 text-blue-700">{icon}</div>
-      <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-      {description && <p className="max-w-sm text-[15px] text-slate-600">{description}</p>}
+    <div className="flex flex-col items-center gap-3 rounded-xl bg-road px-6 py-10 text-center">
+      <div className="flex size-14 items-center justify-center rounded-full bg-lane text-asphalt">{icon}</div>
+      <h2 className="text-xl font-bold text-ink">{title}</h2>
+      {description && <p className="max-w-sm text-[15px] text-mute">{description}</p>}
       {action}
-    </Card>
+    </div>
   );
 }
+
+/** Link com aparência de botão primário. */
+export const primaryLinkClass =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lane px-5 font-bold uppercase tracking-[0.06em] text-asphalt hover:brightness-95";

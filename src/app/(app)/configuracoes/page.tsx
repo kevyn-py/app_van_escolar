@@ -8,7 +8,7 @@ import { useAppData } from "@/hooks/useAppData";
 import { useToast } from "@/hooks/useToast";
 import type { SortPreference } from "@/domain/types";
 import { updateDisplayName, updateSortPreference } from "@/services/userService";
-import { Button, Card, ConfirmDialog, PageHeader, TextField } from "@/components/ui";
+import { Button, ConfirmDialog, PageHeader, Segmented, TextField } from "@/components/ui";
 
 const SORT_OPTIONS: { value: SortPreference; label: string; hint: string }[] = [
   { value: "pending_first", label: "Pendentes no topo", hint: "Quem falta conferir aparece primeiro." },
@@ -66,14 +66,27 @@ export default function ConfiguracoesPage() {
     }
   }
 
+  const initials = currentName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
   return (
     <>
-      <PageHeader title="Configurações" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 text-lg font-bold">Conta</h2>
-          <form onSubmit={saveName} className="flex flex-col gap-4">
-            <TextField label="E-mail" value={user?.email ?? ""} readOnly disabled hint="O e-mail não pode ser alterado aqui." />
+      <PageHeader title="Ajustes" />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="flex items-center gap-3 rounded-xl bg-road p-4 lg:col-span-2" aria-label="Conta">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lane text-lg font-bold text-asphalt">{initials || "?"}</span>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{currentName || "Operador"}</p>
+            <p className="truncate text-sm text-mute">{user?.email}</p>
+          </div>
+        </section>
+
+        <section className="rounded-xl bg-road p-4">
+          <form onSubmit={saveName} className="flex flex-col gap-3">
             <TextField
               label="Nome de exibição"
               value={value}
@@ -82,61 +95,43 @@ export default function ConfiguracoesPage() {
               onChange={(e) => setName(e.target.value)}
               error={name !== null ? nameError : null}
             />
+            <TextField label="E-mail" value={user?.email ?? ""} readOnly disabled hint="O e-mail não pode ser alterado aqui." />
             <Button type="submit" loading={saving} disabled={name === null || value.trim() === currentName || Boolean(nameError)}>
               Salvar
             </Button>
           </form>
-        </Card>
+        </section>
 
-        <Card>
-          <h2 className="mb-1 text-lg font-bold">Preferências</h2>
-          <p className="mb-3 text-sm text-slate-600">Ordenação padrão da lista em Controle dos Eventos.</p>
-          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Ordenação padrão">
-            {SORT_OPTIONS.map((o) => (
-              <label
-                key={o.value}
-                className={`flex min-h-13 cursor-pointer items-center gap-3 rounded-xl px-4 py-2 ring-1 ring-inset ${
-                  sort === o.value ? "bg-blue-50 ring-2 ring-blue-700" : "bg-white ring-slate-300"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="sort"
-                  checked={sort === o.value}
-                  onChange={() => changeSort(o.value)}
-                  className="size-5 accent-blue-700"
-                />
-                <span>
-                  <span className="block font-semibold">{o.label}</span>
-                  <span className="block text-sm text-slate-600">{o.hint}</span>
-                </span>
-              </label>
-            ))}
+        <section className="rounded-xl bg-road p-4">
+          <h2 className="label-up mb-2 text-mute">Ordem da lista de eventos</h2>
+          <Segmented
+            label="Ordenação padrão"
+            value={sort}
+            onChange={(v) => void changeSort(v)}
+            items={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          />
+          <p className="mt-2 text-sm text-mute">{SORT_OPTIONS.find((o) => o.value === sort)?.hint}</p>
+        </section>
+
+        <section className="flex items-start gap-3 rounded-xl bg-road p-4 lg:col-span-2">
+          <ShieldCheck className="mt-0.5 size-6 shrink-0 text-ok" aria-hidden />
+          <div>
+            <h2 className="mb-1 text-lg font-bold">Privacidade e LGPD</h2>
+            <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-mute">
+              <li>O aplicativo guarda apenas o nome operacional do aluno, o avatar ilustrativo, o perfil de trajeto e os registros de embarque e desembarque.</li>
+              <li>Não são coletadas fotos, documentos, endereços, telefones, nome de escola nem localização.</li>
+              <li>Os dados só podem ser acessados pela sua conta e servem apenas à segurança do transporte.</li>
+              <li>
+                Informe os pais ou responsáveis legais e obtenha a ciência e o consentimento deles para o controle digital de presença (LGPD, Art. 14,
+                §1º). A exclusão do cadastro de um aluno pode ser feita a qualquer momento.
+              </li>
+            </ul>
           </div>
-        </Card>
+        </section>
 
-        <Card className="lg:col-span-2">
-          <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
-            <ShieldCheck className="size-5 text-emerald-700" aria-hidden /> Privacidade e LGPD
-          </h2>
-          <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-slate-700">
-            <li>O aplicativo armazena apenas dados mínimos: nome operacional do aluno, avatar ilustrativo, perfil de trajeto e os registros de embarque e desembarque.</li>
-            <li>Não são coletadas fotos, documentos, endereços, telefones, nome de escola nem localização.</li>
-            <li>Os dados são usados exclusivamente para a segurança do transporte e só podem ser acessados pela sua conta.</li>
-            <li>
-              Como responsável pelo tratamento perante as famílias, informe os pais ou responsáveis legais e obtenha a ciência e o consentimento deles
-              para o controle digital de presença (LGPD, Art. 14, §1º). A exclusão do cadastro de um aluno pode ser feita a qualquer momento.
-            </li>
-          </ul>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <h2 className="mb-1 text-lg font-bold">Sessão</h2>
-          <p className="mb-3 text-sm text-slate-600">Encerre a sessão ao terminar de usar um dispositivo compartilhado.</p>
-          <Button variant="danger" size="lg" className="w-full sm:w-auto" onClick={() => setConfirmLogout(true)}>
-            <LogOut className="size-5" aria-hidden /> Encerrar sessão
-          </Button>
-        </Card>
+        <Button variant="danger" size="lg" className="w-full lg:col-span-2" onClick={() => setConfirmLogout(true)}>
+          <LogOut className="size-5" aria-hidden /> Encerrar sessão
+        </Button>
       </div>
 
       <ConfirmDialog

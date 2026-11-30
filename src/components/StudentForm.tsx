@@ -2,17 +2,26 @@
 
 import { useState, type FormEvent } from "react";
 import { Check, TriangleAlert } from "lucide-react";
-import { AVATAR_COLOR_NAMES, AVATAR_COLORS, AVATAR_ICON_NAMES, AVATAR_ICONS, DEFAULT_AVATAR_COLOR, DEFAULT_AVATAR_ICON, type AvatarColor, type AvatarIcon } from "@/domain/avatars";
+import {
+  AVATAR_COLOR_NAMES,
+  AVATAR_COLORS,
+  AVATAR_ICON_NAMES,
+  AVATAR_ICONS,
+  DEFAULT_AVATAR_COLOR,
+  DEFAULT_AVATAR_ICON,
+  type AvatarColor,
+  type AvatarIcon,
+} from "@/domain/avatars";
 import { ROUTE_PROFILE_LABELS } from "@/domain/events";
 import { hasDuplicateActiveName, validateStudentName, NAME_MAX } from "@/domain/text";
 import { ROUTE_PROFILES, type RouteProfile, type Student, type StudentInput } from "@/domain/types";
-import { AVATAR_ICON_COMPONENTS, AVATAR_SWATCH, Avatar } from "./domainUi";
-import { Button, Modal, TextField } from "./ui";
+import { AVATAR_ICON_COMPONENTS, AVATAR_TINT, Avatar } from "./domainUi";
+import { Button, Modal, Segmented, TextField } from "./ui";
 
 const PROFILE_HINT: Record<RouteProfile, string> = {
-  ida_e_volta: "Participa dos 4 eventos",
-  somente_ida: "Apenas embarque e desembarque da ida",
-  somente_volta: "Apenas embarque e desembarque da volta",
+  ida_e_volta: "Participa dos 4 eventos do dia.",
+  somente_ida: "Só embarque e desembarque da ida.",
+  somente_volta: "Só embarque e desembarque da volta.",
 };
 
 export function StudentFormModal({
@@ -56,6 +65,7 @@ function StudentForm({
 
   const nameError = validateStudentName(name);
   const duplicate = !nameError && active && hasDuplicateActiveName(students, name, student?.id);
+  const tint = AVATAR_TINT[color as AvatarColor] ?? AVATAR_TINT.sky;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -71,7 +81,7 @@ function StudentForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      <div className="flex items-center gap-3">
+      <div className="flex items-end gap-3">
         <Avatar icon={icon} color={color} size="lg" />
         <TextField
           className="flex-1"
@@ -86,15 +96,15 @@ function StudentForm({
         />
       </div>
       {duplicate && (
-        <p className="-mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+        <p className="-mt-3 flex items-start gap-2 rounded-xl bg-lane/15 p-3 text-sm font-semibold text-lane">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           Já existe um aluno ativo com este nome. Considere incluir a inicial do sobrenome para evitar confusão.
         </p>
       )}
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-800">Ícone do avatar</legend>
-        <div className="grid grid-cols-6 gap-2">
+        <legend className="label-up mb-2 text-mute">Ícone</legend>
+        <div className="grid grid-cols-6 gap-1.5">
           {AVATAR_ICONS.map((id) => {
             const Icon = AVATAR_ICON_COMPONENTS[id as AvatarIcon];
             const selected = icon === id;
@@ -105,11 +115,9 @@ function StudentForm({
                 aria-label={`Ícone ${AVATAR_ICON_NAMES[id as AvatarIcon]}`}
                 aria-pressed={selected}
                 onClick={() => setIcon(id)}
-                className={`flex aspect-square min-h-11 items-center justify-center rounded-xl ${
-                  selected ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
+                className={`flex aspect-square min-h-11 items-center justify-center rounded-xl ${selected ? "bg-lane text-asphalt" : "bg-road hover:bg-road2"}`}
               >
-                <Icon className="size-6" aria-hidden />
+                <Icon className="size-6" style={selected ? undefined : { color: tint }} aria-hidden />
               </button>
             );
           })}
@@ -117,8 +125,8 @@ function StudentForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-800">Cor do avatar</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="label-up mb-2 text-mute">Cor</legend>
+        <div className="flex flex-wrap gap-2.5">
           {AVATAR_COLORS.map((c) => {
             const selected = color === c;
             return (
@@ -128,11 +136,10 @@ function StudentForm({
                 aria-label={`Cor ${AVATAR_COLOR_NAMES[c as AvatarColor]}`}
                 aria-pressed={selected}
                 onClick={() => setColor(c)}
-                className={`flex size-11 items-center justify-center rounded-full ${AVATAR_SWATCH[c as AvatarColor]} ${
-                  selected ? "ring-4 ring-slate-900 ring-offset-2" : ""
-                }`}
+                className={`flex size-11 items-center justify-center rounded-full ${selected ? "ring-[3px] ring-lane ring-offset-[3px] ring-offset-sheet" : ""}`}
+                style={{ background: AVATAR_TINT[c as AvatarColor] }}
               >
-                {selected && <Check className="size-5 text-slate-900" strokeWidth={3} aria-hidden />}
+                {selected && <Check className="size-5 text-asphalt" strokeWidth={3} aria-hidden />}
               </button>
             );
           })}
@@ -140,59 +147,35 @@ function StudentForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-800">Perfil de trajeto</legend>
-        <div className="flex flex-col gap-2">
-          {ROUTE_PROFILES.map((p) => (
-            <label
-              key={p}
-              className={`flex min-h-13 cursor-pointer items-center gap-3 rounded-xl px-4 py-2 ring-1 ring-inset ${
-                profile === p ? "bg-blue-50 ring-2 ring-blue-700" : "bg-white ring-slate-300"
-              }`}
-            >
-              <input
-                type="radio"
-                name="routeProfile"
-                value={p}
-                checked={profile === p}
-                onChange={() => setProfile(p)}
-                className="size-5 accent-blue-700"
-              />
-              <span>
-                <span className="block font-semibold text-slate-900">{ROUTE_PROFILE_LABELS[p]}</span>
-                <span className="block text-sm text-slate-600">{PROFILE_HINT[p]}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        <legend className="label-up mb-2 text-mute">Perfil de trajeto</legend>
+        <Segmented
+          label="Perfil de trajeto"
+          value={profile}
+          onChange={setProfile}
+          items={ROUTE_PROFILES.map((p) => ({ value: p, label: ROUTE_PROFILE_LABELS[p] }))}
+        />
+        <p className="mt-1.5 text-sm text-mute">{PROFILE_HINT[profile]}</p>
       </fieldset>
 
-      <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-inset ring-slate-200">
+      <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-xl bg-road px-4 py-2">
         <span>
-          <span className="block font-semibold text-slate-900">Aluno ativo</span>
-          <span className="block text-sm text-slate-600">Somente alunos ativos entram na operação do dia.</span>
+          <span className="block font-bold">Aluno ativo</span>
+          <span className="block text-sm text-mute">Somente alunos ativos entram na operação do dia.</span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={active}
-          onChange={(e) => setActive(e.target.checked)}
-          className="peer sr-only"
-        />
+        <input type="checkbox" role="switch" checked={active} onChange={(e) => setActive(e.target.checked)} className="peer sr-only" />
         <span
           aria-hidden
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 ${
-            active ? "bg-emerald-600" : "bg-slate-400"
-          }`}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-lane ${active ? "bg-lane" : "bg-road2"}`}
         >
-          <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform ${active ? "translate-x-5.5" : "translate-x-0.5"}`} />
+          <span className={`absolute top-0.5 size-6 rounded-full shadow transition-transform ${active ? "translate-x-5.5 bg-asphalt" : "translate-x-0.5 bg-mute"}`} />
         </span>
       </label>
 
-      <div className="sticky -bottom-4 -mx-5 -mb-4 flex gap-3 border-t border-slate-200 bg-white px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <Button variant="secondary" className="flex-1" onClick={onCancel}>
+      <div className="sticky -bottom-4 -mx-5 -mb-4 grid grid-cols-2 gap-2 bg-sheet px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" className="flex-1" loading={saving}>
+        <Button type="submit" loading={saving}>
           Salvar
         </Button>
       </div>

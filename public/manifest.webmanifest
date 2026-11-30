@@ -3,8 +3,8 @@
   "short_name": "Van Escolar",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#1d4ed8",
+  "background_color": "#1c1d1f",
+  "theme_color": "#1c1d1f",
   "lang": "pt-BR",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

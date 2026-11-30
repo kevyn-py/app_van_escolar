@@ -1,12 +1,26 @@
 @import "tailwindcss";
 
+/* Tema Asfalto: grafite, amarelo de faixa e a rota como estrada tracejada. Tema escuro único. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --spacing-13: 3.25rem;
+
+  --color-asphalt: #1c1d1f; /* fundo */
+  --color-road: #28292c; /* cartões */
+  --color-road2: #333438; /* cartão elevado / avatar */
+  --color-sheet: #232427; /* folhas e diálogos */
+  --color-navbg: #141516; /* barra de navegação */
+  --color-ink: #f4f4f2; /* texto */
+  --color-mute: #9a9ca1; /* texto secundário */
+  --color-lane: #ffd400; /* amarelo de faixa: ação e destaque */
+  --color-ok: #34d399; /* confirmado */
+  --color-falta: #f87171; /* não compareceu */
+  --color-na: #55575c; /* não se aplica */
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html {
@@ -14,14 +28,45 @@ html {
 }
 
 body {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--color-asphalt);
+  color: var(--color-ink);
   overflow-x: hidden;
 }
 
 :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-lane);
   outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--color-mute);
+}
+
+/* Estrada: linha tracejada vertical que liga as paradas. --road-x = centro do marcador. */
+.road {
+  position: relative;
+}
+.road::before {
+  content: "";
+  position: absolute;
+  left: var(--road-x, 29px);
+  top: 0;
+  bottom: 0;
+  border-left: 3px dashed var(--color-lane);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.pin {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 3px var(--color-asphalt);
+}
+
+.label-up {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 dialog.modal[open] {

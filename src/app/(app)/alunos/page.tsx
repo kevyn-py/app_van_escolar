@@ -82,11 +82,10 @@ export default function AlunosPage() {
   return (
     <>
       <PageHeader
+        eyebrow={`${activeCount} ${activeCount === 1 ? "ativo" : "ativos"} · ${students.length - activeCount} ${students.length - activeCount === 1 ? "inativo" : "inativos"}`}
         title="Alunos"
-        subtitle={`${activeCount} ${activeCount === 1 ? "ativo" : "ativos"} de ${students.length} cadastrados`}
         action={
           <Button
-            size="lg"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);
@@ -101,13 +100,13 @@ export default function AlunosPage() {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">Buscar por nome</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-mute" aria-hidden />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar por nome"
-            className="min-h-12 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="min-h-12 w-full rounded-xl bg-road pl-10 pr-3 text-base text-ink outline-none ring-2 ring-inset ring-transparent focus:ring-lane"
           />
         </label>
         <div className="flex gap-2">
@@ -133,37 +132,21 @@ export default function AlunosPage() {
           }
         />
       ) : list.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-[15px] text-slate-600 ring-1 ring-slate-200">Nenhum aluno encontrado.</p>
+        <p className="rounded-xl bg-road p-6 text-center text-[15px] text-mute">Nenhum aluno encontrado.</p>
       ) : (
         <ul className="grid gap-2 lg:grid-cols-2">
           {list.map((s) => (
-            <li
-              key={s.id}
-              className={`flex flex-col gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 min-[480px]:flex-row min-[480px]:items-center ${
-                s.active ? "" : "bg-slate-50"
-              }`}
-            >
+            <li key={s.id} className={`flex items-center gap-2 rounded-xl bg-road p-2.5 pl-3 ${s.active ? "" : "opacity-70"}`}>
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className={s.active ? "" : "opacity-50 grayscale"}>
-                  <Avatar icon={s.avatarIcon} color={s.avatarColor} />
-                </span>
+                <Avatar icon={s.avatarIcon} color={s.avatarColor} dim={!s.active} />
                 <div className="min-w-0">
-                  <p className={`truncate text-base font-bold ${s.active ? "text-slate-900" : "text-slate-600"}`}>{s.name}</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-900 ring-1 ring-inset ring-blue-200">
-                      {ROUTE_PROFILE_LABELS[s.routeProfile]}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
-                        s.active ? "bg-emerald-50 text-emerald-900 ring-emerald-300" : "bg-slate-200 text-slate-700 ring-slate-300"
-                      }`}
-                    >
-                      {s.active ? "● Ativo" : "○ Inativo"}
-                    </span>
-                  </div>
+                  <p className={`truncate text-[17px] font-bold ${s.active ? "text-ink" : "text-mute"}`}>{s.name}</p>
+                  <p className="label-up text-mute">
+                    {ROUTE_PROFILE_LABELS[s.routeProfile]} · <span className={s.active ? "text-ok" : "text-mute"}>{s.active ? "Ativo" : "Inativo"}</span>
+                  </p>
                 </div>
               </div>
-              <div className="flex gap-1.5 self-end min-[480px]:self-auto">
+              <div className="flex shrink-0 gap-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -171,24 +154,24 @@ export default function AlunosPage() {
                     setFormOpen(true);
                   }}
                   aria-label={`Editar ${s.name}`}
-                  className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-100"
+                  className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold text-ink hover:bg-road2 sm:px-3"
                 >
-                  <Pencil className="size-4" aria-hidden /> Editar
+                  <Pencil className="size-[18px]" aria-hidden /> <span className="hidden sm:inline">Editar</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleActive(s)}
                   disabled={busyId === s.id}
                   aria-label={s.active ? `Desativar ${s.name}` : `Ativar ${s.name}`}
-                  className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-100 disabled:opacity-50"
+                  className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold text-ink hover:bg-road2 disabled:opacity-50 sm:px-3"
                 >
-                  <Power className="size-4" aria-hidden /> {s.active ? "Desativar" : "Ativar"}
+                  <Power className="size-[18px]" aria-hidden /> <span className="hidden sm:inline">{s.active ? "Desativar" : "Ativar"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setToDelete(s)}
                   aria-label={`Excluir ${s.name}`}
-                  className="flex size-11 items-center justify-center rounded-xl text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50"
+                  className="flex size-11 items-center justify-center rounded-xl text-falta hover:bg-falta/10"
                 >
                   <Trash2 className="size-5" aria-hidden />
                 </button>
@@ -220,7 +203,7 @@ export default function AlunosPage() {
         description={
           <>
             <p className="mb-2">
-              <strong>{toDelete?.name}</strong> será removido(a) da lista de alunos e não aparecerá mais nas próximas operações.
+              <strong className="text-ink">{toDelete?.name}</strong> será removido(a) da lista de alunos e não aparecerá mais nas próximas operações.
             </p>
             <p>Os registros históricos de dias anteriores serão preservados integralmente. Se quiser apenas pausar o transporte, use “Desativar”.</p>
           </>
